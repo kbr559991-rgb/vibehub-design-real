@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>디자인 프롬프트 라이브러리 · Design Prompt Library</title>
+<style>
+  :root{
+    --bg:#0c0d12; --bg2:#13151d; --card:#171922; --card2:#1d2030;
+    --line:#2a2d3c; --txt:#e8eaf2; --mut:#9aa0b4; --dim:#6b7088;
+    --accent:#7c8cff; --accent2:#5ce6c4; --radius:18px;
+    --mono:'SF Mono',ui-monospace,'Cascadia Code',Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Pretendard','Apple SD Gothic Neo',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--sans);background:
+    radial-gradient(1200px 700px at 80% -10%,rgba(124,140,255,.18),transparent 60%),
+    radial-gradient(1000px 600px at 0% 0%,rgba(92,230,196,.10),transparent 55%),
+    var(--bg);
+    color:var(--txt);-webkit-font-smoothing:antialiased;line-height:1.55;}
+
+  /* ---------- Header ---------- */
+  header{max-width:1240px;margin:0 auto;padding:56px 28px 8px;}
+  .eyebrow{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);font-weight:600;}
+  h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:.35em 0 .25em;font-weight:800;letter-spacing:-.02em;}
+  .sub{color:var(--mut);max-width:640px;font-size:16px;}
+  .meta{margin-top:14px;color:var(--dim);font-size:13px;}
+
+  /* ---------- Controls ---------- */
+  .controls{position:sticky;top:0;z-index:50;background:rgba(12,13,18,.82);
+    backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin-top:26px;}
+  .controls-inner{max-width:1240px;margin:0 auto;padding:14px 28px;display:flex;
+    flex-wrap:wrap;gap:12px;align-items:center;}
+  .search{flex:1;min-width:240px;display:flex;align-items:center;gap:10px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;}
+  .search input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:15px;font-family:var(--sans);}
+  .search svg{flex:none;opacity:.6}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);
+    background:var(--card);color:var(--mut);cursor:pointer;transition:.15s;white-space:nowrap;}
+  .chip:hover{color:var(--txt);border-color:var(--accent)}
+  .chip.active{background:var(--accent);color:#0c0d12;border-color:var(--accent);font-weight:600;}
+  .count{color:var(--dim);font-size:13px;margin-left:auto;}
+
+  /* ---------- Grid ---------- */
+  .grid{max-width:1240px;margin:0 auto;padding:30px 28px 80px;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:24px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;transition:.2s;}
+  .card:hover{transform:translateY(-3px);border-color:#3a3f55;box-shadow:0 18px 40px -20px rgba(0,0,0,.7);}
+  .card.hidden{display:none}
+
+  /* preview frame */
+  .preview{height:200px;position:relative;overflow:hidden;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;padding:18px;}
+  .preview *{box-sizing:border-box}
+
+  .card-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;flex:1;}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+  .card-title{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0;}
+  .tag{font-size:11px;color:var(--accent2);border:1px solid rgba(92,230,196,.3);
+    background:rgba(92,230,196,.08);padding:3px 9px;border-radius:999px;white-space:nowrap;flex:none;}
+  .desc{color:var(--mut);font-size:14px;margin:0;}
+  .desc b{color:var(--txt);font-weight:600;}
+
+  .ref-link{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font-size:12px;
+    color:var(--accent);text-decoration:none;border:1px solid var(--line);background:var(--card2);
+    padding:5px 11px;border-radius:999px;transition:.15s;}
+  .ref-link:hover{border-color:var(--accent);background:rgba(124,140,255,.12);}
+  .prompt-wrap{margin-top:auto;display:flex;flex-direction:column;gap:6px;}
+  .prompt-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
+    display:flex;justify-content:space-between;align-items:center;margin-top:6px;}
+  .prompt-label .lab-ko{color:var(--accent2);}
+  .prompt{position:relative;background:#0e0f16;border:1px solid var(--line);border-radius:12px;
+    padding:13px 44px 13px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.5;
+    color:#cfd3e6;white-space:pre-wrap;word-break:break-word;}
+  .prompt.ko{font-family:var(--sans);font-size:13px;color:#d7dcef;background:#10141d;border-color:#243049;line-height:1.55;}
+  .copy{position:absolute;top:9px;right:9px;width:30px;height:30px;border-radius:8px;
+    border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:.15s;}
+  .copy:hover{color:var(--txt);border-color:var(--accent);}
+  .copy.done{background:var(--accent2);color:#0c0d12;border-color:var(--accent2);}
+  .copy svg{width:15px;height:15px}
+
+  footer{max-width:1240px;margin:0 auto;padding:0 28px 70px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:26px;}
+  footer a{color:var(--accent)}
+  .empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:60px 0;}
+
+  @media(max-width:560px){
+    header{padding-top:40px}
+    .grid{grid-template-columns:1fr;gap:18px;padding:22px 18px 60px}
+    .controls-inner{padding:12px 18px}
+  }
+
+  /* =========================================================
+     PREVIEW STYLES — each .pv-* renders a mini UI in that style
+     ========================================================= */
+  .pv-mock{width:100%;height:100%;border-radius:12px;font-size:10px;}
+
+  /* 1 Liquid Glass — glossy translucent layer, strong specular + refraction */
+  .pv-liquid{background:linear-gradient(135deg,#7b5cff,#1fb6d8 55%,#ff6fc0);
+    display:flex;flex-direction:column;gap:10px;padding:14px;position:relative;overflow:hidden}
+  .pv-liquid::before{content:"";position:absolute;width:90px;height:90px;border-radius:50%;
+    background:radial-gradient(#fff,transparent 70%);top:-26px;right:26px;opacity:.55}
+  .pv-liquid .lq-nav{display:flex;gap:7px;align-items:center;background:rgba(255,255,255,.18);
+    backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 12px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 12px rgba(0,0,0,.18);position:relative}
+  .pv-liquid .lq-nav span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.75)}
+  .pv-liquid .lq-nav span:nth-child(2){width:42px;border-radius:5px;height:7px}
+  .pv-liquid .lq-panel{flex:1;border-radius:20px;background:rgba(255,255,255,.16);backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,.5);position:relative;overflow:hidden;padding:12px;color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -12px 22px rgba(255,255,255,.12),0 12px 28px rgba(0,0,0,.22)}
+  .pv-liquid .lq-panel::after{content:"";position:absolute;top:0;left:0;right:0;height:48%;
+    background:linear-gradient(rgba(255,255,255,.38),transparent);border-radius:20px 20px 50% 50%}
+  .pv-liquid b{font-size:13px;position:relative}
+  .pv-liquid .lq-row{display:flex;align-items:center;gap:10px;margin-top:11px;position:relative}
+  .pv-liquid .lq-btn{background:rgba(255,255,255,.5);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.75);
+    border-radius:999px;padding:5px 15px;font-size:11px;font-weight:700;color:#3a2a6a;box-shadow:inset 0 1px 0 #fff}
+  .pv-liquid .pill{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.4)}
+
+  /* 2 Glassmorphism 2.0 */
+  .pv-glass{background:radial-gradient(circle at 20% 20%,#ff9bd2,transparent 45%),radial-gradient(circle at 80% 70%,#7afcff,transparent 45%),#5b5bd6;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px;}
+  .pv-glass .card2{background:rgba(255,255,255,.22);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.45);border-radius:14px;padding:11px 13px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .pv-glass .card2 b{font-size:12px}
+  .pv-glass .ln{height:6px;border-radius:4px;background:rgba(255,255,255,.55);margin-top:7px;width:80%}
+  .pv-glass .ln.s{width:55%;background:rgba(255,255,255,.35)}
+
+  /* 3 Bento */
+  .pv-bento{display:grid;grid-template-columns:1.4fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;background:#0f1117;padding:6px;}
+  .pv-bento div{background:linear-gradient(160deg,#1c2030,#171a26);border:1px solid #2a2f42;border-radius:10px;padding:9px;color:#cdd3e8;font-weight:600;}
+  .pv-bento .big{grid-row:span 2;background:linear-gradient(160deg,#3a3f7a,#23264a);color:#fff}
+  .pv-bento .acc{background:linear-gradient(160deg,#1f5a4d,#16443a);color:#9af5dc}
+  .pv-bento small{display:block;font-size:8px;opacity:.6;font-weight:400}
+
+  /* 4 shadcn */
+  .pv-shadcn{background:#09090b;display:flex;flex-direction:column;gap:8px;padding:16px;justify-content:center;}
+  .pv-shadcn .row{display:flex;gap:8px}
+  .pv-shadcn .c{flex:1;background:#111114;border:1px solid #27272a;border-radius:10px;padding:10px;color:#e4e4e7}
+  .pv-shadcn b{font-size:12px}
+  .pv-shadcn .num{font-size:18px;font-weight:700;color:#fafafa}
+  .pv-shadcn .btn{background:#fafafa;color:#09090b;border-radius:8px;text-align:center;padding:7px;font-weight:600;font-size:11px}
+  .pv-shadcn .ghost{border:1px solid #27272a;color:#a1a1aa;border-radius:8px;text-align:center;padding:7px;font-size:11px}
+
+  /* 5 Material 3 */
+  .pv-m3{background:#fef7ff;display:flex;flex-direction:column;gap:9px;padding:15px;justify-content:center}
+  .pv-m3 .fab{align-self:flex-end;background:#6750a4;color:#fff;border-radius:16px;padding:9px 14px;font-weight:600;font-size:11px;box-shadow:0 4px 10px rgba(103,80,164,.4)}
+  .pv-m3 .chipm{display:inline-block;background:#e8def8;color:#21005d;border-radius:999px;padding:6px 13px;font-size:11px;margin-right:6px;font-weight:500}
+  .pv-m3 .cardm{background:#f7f2fa;border-radius:18px;padding:11px 13px;color:#1d1b20}
+  .pv-m3 b{font-size:12px;color:#1d1b20}
+  .pv-m3 .lnm{height:6px;background:#cac4d0;border-radius:4px;margin-top:7px;width:75%}
+
+  /* 6 Minimalist */
+  .pv-min{background:#ffffff;color:#111;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .pv-min h4{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#0a0a0a}
+  .pv-min .ln{height:6px;background:#e7e7e7;border-radius:3px;width:90%}
+  .pv-min .ln.s{width:60%}
+  .pv-min .dot{width:34px;height:5px;background:#111;border-radius:3px}
+
+  /* 7 Editorial */
+  .pv-edit{background:#f4f1ea;color:#1a1a1a;padding:16px;display:flex;flex-direction:column;justify-content:center}
+  .pv-edit .k{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#a8341f;font-weight:700}
+  .pv-edit h4{font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:.98;margin:6px 0;font-weight:700;letter-spacing:-.01em}
+  .pv-edit .cols{display:flex;gap:10px;margin-top:6px}
+  .pv-edit .cols div{flex:1}
+  .pv-edit .ln{height:4px;background:#cfc8b8;border-radius:2px;margin-top:4px}
+  .pv-edit .ln.s{width:70%}
+
+  /* 8 Swiss */
+  .pv-swiss{background:#fff;color:#111;padding:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);}
+  .pv-swiss>div{border-right:1px solid #ececec;border-bottom:1px solid #ececec}
+  .pv-swiss .red{background:#e1352a;grid-column:1/3;grid-row:1/3}
+  .pv-swiss .t{grid-column:3/7;grid-row:1/2;display:flex;align-items:flex-end;padding:8px;font-weight:800;font-size:15px;letter-spacing:-.02em}
+  .pv-swiss .b{grid-column:3/7;grid-row:2/3;padding:8px;font-size:9px;color:#666;font-weight:600}
+  .pv-swiss .blk{grid-column:1/7;grid-row:3/5;padding:9px;display:flex;align-items:flex-end;font-size:38px;font-weight:800;letter-spacing:-.04em;color:#111}
+
+  /* 9 Neo-brutalism */
+  .pv-neo{background:#ffe14d;padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+  .pv-neo .box{background:#fff;border:3px solid #000;border-radius:4px;box-shadow:5px 5px 0 #000;padding:10px 12px;font-weight:800;color:#000}
+  .pv-neo .pink{background:#ff5da2;color:#000}
+  .pv-neo .blue{background:#4d7cff;color:#fff;border-color:#000}
+  .pv-neo b{font-size:13px}
+  .pv-neo small{font-size:9px;font-weight:700}
+
+  /* 10 Soft neo */
+  .pv-softneo{background:#fdeee4;padding:16px;display:flex;flex-direction:column;gap:9px;justify-content:center}
+  .pv-softneo .box{background:#fff;border:2px solid #2b2b2b;border-radius:14px;box-shadow:3px 3px 0 #d9b8a4;padding:10px 12px;font-weight:700;color:#2b2b2b}
+  .pv-softneo .mint{background:#c8f0e0}
+  .pv-softneo .lav{background:#e0d8ff}
+  .pv-softneo b{font-size:12px}
+  .pv-softneo small{font-size:9px;color:#7a6e66;font-weight:600}
+
+  /* 11 Claymorphism — puffy 3D clay cards */
+  .pv-clay{background:#e7eafc;padding:15px;display:flex;gap:11px;align-items:center;justify-content:center}
+  .pv-clay .blob{width:54px;height:54px;border-radius:22px;background:#ff9aa2;flex:none;
+    box-shadow:7px 9px 16px rgba(150,150,200,.45),-4px -4px 10px #fff,inset 3px 3px 6px rgba(255,255,255,.7),inset -3px -4px 8px rgba(180,120,130,.35)}
+  .pv-clay .blob.b{background:#a0c4ff;box-shadow:7px 9px 16px rgba(150,150,200,.45),-4px -4px 10px #fff,inset 3px 3px 6px rgba(255,255,255,.7),inset -3px -4px 8px rgba(110,140,200,.35)}
+  .pv-clay .col{flex:1}
+  .pv-clay .cardc{background:#eef0fb;border-radius:22px;padding:13px;color:#4a4e69;font-weight:800;font-size:12px;
+    box-shadow:8px 10px 20px rgba(150,150,200,.4),-6px -6px 14px #fff,inset 2px 2px 5px rgba(255,255,255,.8)}
+  .pv-clay .lnc{height:8px;border-radius:6px;background:#e2e5f6;box-shadow:inset 2px 2px 5px rgba(150,150,200,.5),inset -2px -2px 4px #fff;margin-top:9px;width:80%}
+  .pv-clay .lnc.s{width:55%}
+
+  /* 12 AI Command Center */
+  .pv-ai{background:#070a12;padding:14px;display:flex;flex-direction:column;gap:8px;justify-content:center;position:relative}
+  .pv-ai .panel{background:linear-gradient(180deg,rgba(20,30,55,.9),rgba(10,16,30,.9));border:1px solid #1d3a5f;border-radius:10px;padding:10px;color:#bcd6ff;position:relative;overflow:hidden}
+  .pv-ai .panel::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#39d0ff,transparent)}
+  .pv-ai .row{display:flex;gap:8px}
+  .pv-ai .num{font-size:17px;font-weight:800;color:#5ad8ff;text-shadow:0 0 10px rgba(90,216,255,.7)}
+  .pv-ai small{font-size:8px;color:#5e7aa8;text-transform:uppercase;letter-spacing:.1em}
+  .pv-ai .bars{display:flex;gap:3px;align-items:flex-end;height:24px;margin-top:6px}
+  .pv-ai .bars i{flex:1;background:linear-gradient(#39d0ff,#1c6bff);border-radius:2px}
+
+  /* 13 Cyberpunk */
+  .pv-cyber{background:linear-gradient(#1a0633,#06021a);padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:center;position:relative;overflow:hidden}
+  .pv-cyber::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 6px,rgba(255,0,200,.04) 7px)}
+  .pv-cyber h4{margin:0;font-size:18px;font-weight:800;font-style:italic;letter-spacing:.02em;color:#ff2bd6;text-shadow:0 0 8px #ff2bd6,2px 2px 0 #00eaff}
+  .pv-cyber .ln{height:5px;border-radius:3px;background:linear-gradient(90deg,#00eaff,#ff2bd6);box-shadow:0 0 8px rgba(0,234,255,.6);width:85%}
+  .pv-cyber .ln.s{width:55%}
+  .pv-cyber .btnc{align-self:flex-start;border:1px solid #00eaff;color:#00eaff;padding:6px 13px;border-radius:4px;font-size:10px;font-weight:700;text-shadow:0 0 6px #00eaff;box-shadow:0 0 10px rgba(0,234,255,.3)}
+
+  /* 14 Calm pastel */
+  .pv-calm{background:linear-gradient(150deg,#ffe3ec,#e3f0ff 60%,#e8fff4);padding:16px;display:flex;flex-direction:column;gap:9px;justify-content:center}
+  .pv-calm .cardp{background:rgba(255,255,255,.7);border-radius:18px;padding:11px 13px;color:#5a5a72;font-weight:600;font-size:12px;display:flex;align-items:center;gap:9px}
+  .pv-calm .ic{width:26px;height:26px;border-radius:50%;flex:none;background:#ffc6d9}
+  .pv-calm .ic.b{background:#bcd6ff}.pv-calm .ic.g{background:#bff0d8}
+  .pv-calm .ln{height:5px;background:#e3d4e8;border-radius:4px;margin-top:6px;width:70%}
+
+  /* 15 Luxury mesh */
+  .pv-lux{background:
+    radial-gradient(circle at 15% 30%,#ff7eb3,transparent 45%),
+    radial-gradient(circle at 85% 20%,#8a5cff,transparent 45%),
+    radial-gradient(circle at 60% 90%,#39c8ff,transparent 45%),#1a1130;
+    padding:18px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+  .pv-lux .k{font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+  .pv-lux h4{margin:2px 0;font-size:24px;font-weight:300;color:#fff;letter-spacing:.01em}
+  .pv-lux h4 b{font-weight:800}
+  .pv-lux .ln{height:4px;width:50%;background:rgba(255,255,255,.5);border-radius:3px;margin-top:4px}
+
+  /* 16 Data Visualization — real charts */
+  .pv-dataviz{background:#0c1019;padding:12px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .pv-dataviz .dv-top{display:flex;gap:8px}
+  .pv-dataviz .dv-metric{flex:1;background:#131a28;border:1px solid #223150;border-radius:10px;padding:8px 11px;color:#cdd6ea}
+  .pv-dataviz .dv-metric small{font-size:8px;color:#7e8db0;text-transform:uppercase;letter-spacing:.08em}
+  .pv-dataviz .dv-metric b{display:block;font-size:18px;margin-top:2px}
+  .pv-dataviz .c1 b{color:#5ce6c4}.pv-dataviz .c2 b{color:#7c8cff}
+  .pv-dataviz .dv-donut{width:58px;flex:none;display:flex;align-items:center;justify-content:center;background:#131a28;border:1px solid #223150;border-radius:10px}
+  .pv-dataviz .dv-chart{background:#131a28;border:1px solid #223150;border-radius:10px;padding:8px 8px 4px}
+  .pv-dataviz .dv-chart small{font-size:8px;color:#7e8db0;text-transform:uppercase;letter-spacing:.08em}
+
+  /* 17 Apple Cupertino */
+  .pv-apple{background:#f2f2f7;padding:15px;display:flex;flex-direction:column;gap:9px;justify-content:center}
+  .pv-apple .cardq{background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.06);color:#1c1c1e}
+  .pv-apple b{font-size:13px;font-weight:600}
+  .pv-apple .row{display:flex;gap:9px}
+  .pv-apple .sq{flex:1;background:#fff;border-radius:18px;box-shadow:0 8px 22px rgba(0,0,0,.06);padding:11px;text-align:center}
+  .pv-apple .num{font-size:19px;font-weight:700;color:#007aff}
+  .pv-apple small{font-size:9px;color:#8e8e93}
+  .pv-apple .ln{height:5px;background:#e5e5ea;border-radius:4px;margin-top:7px;width:75%}
+
+  /* 18 Playful learning */
+  .pv-play{background:#fff7e6;padding:15px;display:flex;flex-direction:column;gap:9px;justify-content:center}
+  .pv-play .row{display:flex;gap:9px}
+  .pv-play .b1{flex:1;background:#ffd23f;border-radius:18px;padding:11px;font-weight:800;color:#7a4d00;text-align:center;font-size:12px}
+  .pv-play .b2{flex:1;background:#4ecdc4;border-radius:18px;padding:11px;font-weight:800;color:#06403b;text-align:center;font-size:12px}
+  .pv-play .b3{flex:1;background:#ff6b9d;border-radius:18px;padding:11px;font-weight:800;color:#fff;text-align:center;font-size:12px}
+  .pv-play .big{background:#a06cd5;border-radius:20px;padding:13px;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px}
+  .pv-play .emoji{font-size:22px}
+
+  /* 19 Public institution */
+  .pv-gov{background:#fff;padding:0;display:flex;flex-direction:column;font-size:10px}
+  .pv-gov .top{background:#10417a;color:#fff;padding:10px 13px;font-weight:700;font-size:12px;display:flex;align-items:center;gap:7px}
+  .pv-gov .top .seal{width:16px;height:16px;border-radius:50%;background:#fff;opacity:.9}
+  .pv-gov .body{padding:13px;color:#1d2b40}
+  .pv-gov .h{font-weight:700;font-size:12px;border-left:3px solid #10417a;padding-left:8px;color:#10417a}
+  .pv-gov .ln{height:5px;background:#dde5ef;border-radius:2px;margin-top:7px;width:92%}
+  .pv-gov .ln.s{width:65%}
+  .pv-gov .tbl{display:flex;margin-top:9px;border:1px solid #cdd8e8}
+  .pv-gov .tbl div{flex:1;padding:5px;border-right:1px solid #cdd8e8;font-size:8px;color:#5a6a82}
+  .pv-gov .tbl .hd{background:#eaf1f9;font-weight:700;color:#10417a}
+
+  /* 20 Spatial / VisionOS */
+  .pv-spatial{background:radial-gradient(circle at 50% 40%,#2a3550,#0a0e1a);padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:center;perspective:600px}
+  .pv-spatial .float{background:rgba(255,255,255,.1);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:12px 14px;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.45);transform:rotateX(6deg)}
+  .pv-spatial .float.a{margin-left:18px;transform:rotateX(6deg) translateY(-4px)}
+  .pv-spatial b{font-size:12px}
+  .pv-spatial .ln{height:5px;background:rgba(255,255,255,.45);border-radius:4px;margin-top:7px;width:75%}
+  .pv-spatial .ln.s{width:50%;background:rgba(255,255,255,.28)}
+
+  /* ===================== EXTENDED STYLES (21–40) ===================== */
+
+  /* 21 Doodle */
+  .pv-doodle{background:#fffdf5;padding:16px;display:flex;flex-direction:column;gap:9px;justify-content:center;font-family:'Comic Sans MS','Segoe Print',cursive;color:#222}
+  .pv-doodle .dbox{border:2.5px solid #222;border-radius:255px 12px 225px 15px/15px 225px 15px 255px;padding:9px 13px;background:#fff;transform:rotate(-1.5deg);font-weight:700;font-size:13px}
+  .pv-doodle .dbox.b{transform:rotate(1.2deg);border-radius:15px 225px 15px 255px/255px 15px 225px 15px;background:#fff7d6}
+  .pv-doodle .arrow{align-self:flex-start;font-size:11px;font-weight:700;color:#e0552b;transform:rotate(-2deg)}
+
+  /* 22 Isometric */
+  .pv-iso{background:#eef1fb;display:flex;align-items:center;justify-content:center}
+  .pv-iso .scene{transform:rotateX(55deg) rotateZ(45deg);transform-style:preserve-3d;width:96px;height:96px;position:relative}
+  .pv-iso .tile{position:absolute;width:58px;height:58px;border-radius:8px}
+  .pv-iso .t1{background:#7c8cff;top:0;left:0;box-shadow:0 0 0 2px #5b6bdf}
+  .pv-iso .t2{background:#5ce6c4;top:16px;left:18px;box-shadow:0 0 0 2px #3bcaa8}
+  .pv-iso .t3{background:#ffd23f;top:32px;left:36px;box-shadow:0 0 0 2px #e0b400}
+
+  /* 23 Webtoon / Comic */
+  .pv-comic{background:#111;padding:3px;display:flex;gap:3px}
+  .pv-comic>div{flex:1;border:2px solid #111;position:relative;display:flex;align-items:center;justify-content:center;font-weight:900;border-radius:2px;text-align:center}
+  .pv-comic .p1{background:radial-gradient(#ffd23f 30%,#fff 31%) 0 0/7px 7px;color:#111;font-size:10px}
+  .pv-comic .p2{background:#ff5da2;color:#fff;font-style:italic;font-size:17px;text-shadow:1.5px 1.5px 0 #111;flex:1.3}
+  .pv-comic .p3{background:#4d7cff;color:#fff;font-size:10px}
+
+  /* 24 Flat illustration (Corporate Memphis) */
+  .pv-flat{background:#eaf4ff;display:flex;align-items:flex-end;justify-content:center;gap:16px;padding:0 18px;position:relative;overflow:hidden}
+  .pv-flat::before{content:"";position:absolute;width:34px;height:34px;border-radius:50%;background:#ffd23f;top:16px;right:24px}
+  .pv-flat .fig{position:relative;width:40px;height:96px}
+  .pv-flat .head{width:22px;height:22px;border-radius:50%;margin:0 auto}
+  .pv-flat .body{width:38px;height:56px;border-radius:20px 20px 6px 6px;margin:4px auto 0}
+  .pv-flat .f1 .head{background:#ffb38a}.pv-flat .f1 .body{background:#6c5ce7}
+  .pv-flat .f2 .head{background:#e0a06a}.pv-flat .f2 .body{background:#00b894}
+  .pv-flat .arm{position:absolute;width:10px;height:32px;border-radius:6px;top:30px}
+  .pv-flat .f1 .arm{background:#6c5ce7;right:-3px;transform:rotate(28deg)}
+  .pv-flat .f2 .arm{background:#00b894;left:-3px;transform:rotate(-28deg)}
+
+  /* 25 Risograph */
+  .pv-riso{background:#f3ece1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pv-riso .shape{position:absolute;width:84px;height:84px;border-radius:50%;mix-blend-mode:multiply}
+  .pv-riso .s1{background:#ff4d6d;top:24px;left:34px}
+  .pv-riso .s2{background:#0a7cff;top:48px;left:84px}
+  .pv-riso .grain{position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1px);background-size:3px 3px;opacity:.55}
+  .pv-riso .lbl{position:relative;z-index:2;font-weight:800;color:#222;font-size:14px;letter-spacing:.04em;mix-blend-mode:multiply}
+
+  /* 26 Kawaii */
+  .pv-kawaii{background:#ffeef5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  .pv-kawaii .face{width:76px;height:64px;background:#fff5fa;border:2px solid #ffb0cd;border-radius:42% 42% 46% 46%;position:relative;box-shadow:0 4px 0 #ffd6e6}
+  .pv-kawaii .eye{position:absolute;width:9px;height:11px;background:#5b4a55;border-radius:50%;top:24px}
+  .pv-kawaii .eye.l{left:19px}.pv-kawaii .eye.r{right:19px}
+  .pv-kawaii .blush{position:absolute;width:11px;height:7px;background:#ff9ec2;border-radius:50%;top:33px;opacity:.85}
+  .pv-kawaii .blush.l{left:11px}.pv-kawaii .blush.r{right:11px}
+  .pv-kawaii .mouth{position:absolute;width:13px;height:7px;border:2px solid #5b4a55;border-top:none;border-radius:0 0 13px 13px;left:calc(50% - 7px);top:37px}
+  .pv-kawaii .lbl{font-weight:800;color:#e0608f;font-size:12px}
+
+  /* 27 Scrapbook */
+  .pv-scrap{background:#f6efe2;position:relative;overflow:hidden}
+  .pv-scrap .pho{position:absolute;background:#fff;border:1px solid #e3ddcf;padding:5px 5px 14px;box-shadow:0 5px 12px rgba(0,0,0,.18);font-size:8px;color:#999;text-align:center}
+  .pv-scrap .pho .img{width:66px;height:42px;border-radius:2px;margin-bottom:3px}
+  .pv-scrap .p1{transform:rotate(-7deg);left:30px;top:34px}.pv-scrap .p1 .img{background:#9ad0c2}
+  .pv-scrap .p2{transform:rotate(6deg);right:28px;top:50px}.pv-scrap .p2 .img{background:#f7c59f}
+  .pv-scrap .tape{position:absolute;width:34px;height:14px;background:rgba(255,221,120,.7);top:26px;left:50%;transform:translateX(-50%) rotate(-4deg)}
+  .pv-scrap .sticker{position:absolute;font-size:22px;bottom:14px;left:36px;transform:rotate(-10deg)}
+
+  /* 28 3D Clay Render */
+  .pv-3d{background:linear-gradient(160deg,#dfe7ff,#f3e8ff);display:flex;align-items:center;justify-content:center;gap:14px}
+  .pv-3d .ball{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff,#9b8cff 55%,#5b46d6);box-shadow:0 16px 26px rgba(91,70,214,.4),inset -6px -8px 14px rgba(60,40,160,.4)}
+  .pv-3d .cube{width:54px;height:54px;border-radius:16px;background:radial-gradient(circle at 30% 26%,#fff,#5ce6c4 55%,#1fae8e);box-shadow:0 14px 22px rgba(31,174,142,.4),inset -5px -7px 12px rgba(10,120,90,.4)}
+
+  /* 29 Watercolor */
+  .pv-water{background:#fcfbf7;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pv-water .wash{position:absolute;border-radius:50%;filter:blur(11px);opacity:.6}
+  .pv-water .w1{width:90px;height:80px;background:#7fb3ff;top:18px;left:26px}
+  .pv-water .w2{width:80px;height:70px;background:#ff9ec2;top:58px;left:92px}
+  .pv-water .w3{width:72px;height:72px;background:#9be6c4;top:40px;left:66px}
+  .pv-water .lbl{position:relative;z-index:2;font-family:Georgia,serif;font-style:italic;font-size:17px;color:#3a3a3a}
+
+  /* 30 Infographic */
+  .pv-info{background:#fff;padding:14px;display:flex;flex-direction:column;gap:11px;justify-content:center;color:#222}
+  .pv-info .row{display:flex;gap:10px;align-items:center}
+  .pv-info .big{font-size:28px;font-weight:900;color:#ff5d73;line-height:1}
+  .pv-info .pie{width:42px;height:42px;border-radius:50%;background:conic-gradient(#7c8cff 0 65%,#e6e8f0 65% 100%);flex:none}
+  .pv-info .step{display:flex;gap:6px;align-items:center;font-size:10px;font-weight:700;color:#555}
+  .pv-info .dot{width:18px;height:18px;border-radius:50%;background:#ffd23f;color:#7a4d00;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900}
+  .pv-info small{font-size:9px;color:#888;font-weight:600}
+
+  /* 31 Neumorphism */
+  .pv-neu{background:#e0e5ec;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:16px}
+  .pv-neu .row{display:flex;gap:14px;align-items:center}
+  .pv-neu .btn{background:#e0e5ec;border-radius:14px;padding:11px 20px;font-weight:700;color:#5b6377;font-size:12px;box-shadow:6px 6px 12px #b8bec9,-6px -6px 12px #ffffff}
+  .pv-neu .circle{width:36px;height:36px;border-radius:50%;background:#e0e5ec;box-shadow:6px 6px 12px #b8bec9,-6px -6px 12px #fff}
+  .pv-neu .field{width:82%;height:22px;border-radius:12px;background:#e0e5ec;box-shadow:inset 4px 4px 8px #b8bec9,inset -4px -4px 8px #fff}
+
+  /* 32 Memphis */
+  .pv-memphis{background:#fdf6ec;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pv-memphis .lbl{font-weight:900;font-size:15px;color:#222;z-index:2;position:relative;letter-spacing:.02em}
+  .pv-memphis i{position:absolute;display:block}
+  .pv-memphis .c1{width:26px;height:26px;border-radius:50%;background:#ff5da2;top:18px;left:26px}
+  .pv-memphis .c2{width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:23px solid #4d7cff;top:26px;right:34px}
+  .pv-memphis .c3{width:32px;height:14px;background:repeating-linear-gradient(45deg,#111 0 3px,transparent 3px 6px);bottom:22px;left:36px;transform:rotate(-10deg)}
+  .pv-memphis .c4{width:22px;height:22px;background:#ffd23f;bottom:18px;right:28px;transform:rotate(20deg)}
+  .pv-memphis .c5{width:40px;height:18px;border:3px solid #00b894;border-radius:0 0 40px 40px;border-top:none;top:16px;left:44%}
+
+  /* 33 Y2K / Frutiger Aero */
+  .pv-y2k{background:linear-gradient(#bfe9ff,#5cc6ff 70%,#2aa3e6);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pv-y2k .bubble{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,.1) 60%);border:1px solid rgba(255,255,255,.6)}
+  .pv-y2k .b1{width:36px;height:36px;top:22px;left:34px}.pv-y2k .b2{width:22px;height:22px;bottom:28px;right:48px}.pv-y2k .b3{width:14px;height:14px;top:58px;left:96px}
+  .pv-y2k .glass{position:relative;z-index:2;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.15));border:1px solid #fff;border-radius:14px;padding:10px 18px;font-weight:800;color:#0a5a8a;box-shadow:0 6px 16px rgba(0,80,140,.3),inset 0 1px 0 #fff;font-size:14px}
+
+  /* 34 Dopamine Maximalism */
+  .pv-dopa{background:conic-gradient(from 0deg,#ff2e63,#ffd23f,#08d9d6,#7c4dff,#ff2e63);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .pv-dopa .lbl{background:#111;color:#fff;font-weight:900;font-size:18px;padding:9px 16px;transform:rotate(-4deg);border:3px solid #fff;box-shadow:5px 5px 0 #ff2e63}
+  .pv-dopa .em{position:absolute;font-size:24px}
+  .pv-dopa .e1{top:16px;left:22px;transform:rotate(-15deg)}.pv-dopa .e2{bottom:18px;right:24px;transform:rotate(12deg)}
+
+  /* 35 Dark-First OLED */
+  .pv-oled{background:#000;display:flex;flex-direction:column;gap:10px;justify-content:center;padding:18px;color:#fff}
+  .pv-oled .h{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .pv-oled .h .acc{color:#0aff9d}
+  .pv-oled .cardo{border:1px solid #1a1a1a;border-radius:12px;padding:11px;background:#0a0a0a}
+  .pv-oled .ln{height:5px;background:#1c1c1c;border-radius:3px;width:80%}
+  .pv-oled .ln.s{width:55%;margin-top:7px}
+  .pv-oled .btn{align-self:flex-start;background:#0aff9d;color:#000;font-weight:700;font-size:11px;padding:6px 14px;border-radius:8px}
+
+  /* 36 Aurora Holographic */
+  .pv-aurora{background:#0a0e1a;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .pv-aurora .a{position:absolute;border-radius:50%;filter:blur(18px);opacity:.8}
+  .pv-aurora .a1{width:120px;height:80px;background:#4dffa6;top:-12px;left:-12px}
+  .pv-aurora .a2{width:110px;height:80px;background:#7c4dff;bottom:-12px;right:-12px}
+  .pv-aurora .a3{width:90px;height:70px;background:#39c8ff;top:40px;left:80px}
+  .pv-aurora .lbl{position:relative;z-index:2;font-weight:300;font-size:18px;color:#fff;letter-spacing:.05em}
+
+  /* 37 Big Type Poster */
+  .pv-bigtype{background:#111;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px}
+  .pv-bigtype .t{font-size:52px;font-weight:900;letter-spacing:-.05em;line-height:.82;text-align:center}
+  .pv-bigtype .t span{color:#ffd23f}
+
+  /* 38 Notion-style */
+  .pv-notion{background:#fff;color:#37352f;padding:15px;display:flex;flex-direction:column;gap:8px;justify-content:center;font-size:11px}
+  .pv-notion .h{font-size:15px;font-weight:800}
+  .pv-notion .h .em{margin-right:6px}
+  .pv-notion .li{display:flex;gap:8px;align-items:center}
+  .pv-notion .chk{width:13px;height:13px;border:1.5px solid #b0ada5;border-radius:3px;flex:none}
+  .pv-notion .chk.on{background:#2383e2;border-color:#2383e2}
+  .pv-notion .call{background:#f7f6f3;border-radius:6px;padding:8px;font-size:10px;color:#6b6a66;border-left:3px solid #e3e2de}
+
+  /* 39 Blueprint */
+  .pv-blue{background:#0b3a6b;position:relative;overflow:hidden;color:#cfe6ff;display:flex;align-items:center;justify-content:center}
+  .pv-blue::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);background-size:15px 15px}
+  .pv-blue .draw{position:relative;z-index:2;width:92px;height:64px;border:1.5px solid #cfe6ff;border-radius:6px}
+  .pv-blue .draw::before{content:"";position:absolute;width:30px;height:30px;border:1.5px solid #9cc6ff;border-radius:50%;top:16px;left:30px}
+  .pv-blue .draw::after{content:"⌀ 90mm";position:absolute;bottom:-15px;left:0;font-size:8px;color:#9cc6ff;font-family:var(--mono)}
+
+  /* 40 Duotone */
+  .pv-duo{background:#1a1147;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;position:relative;overflow:hidden;padding:14px}
+  .pv-duo .img{position:absolute;inset:0;background:linear-gradient(135deg,#ff2e7e,#1a1147 70%)}
+  .pv-duo .img::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 62% 38%,rgba(0,224,255,.55),transparent 55%)}
+  .pv-duo small{position:relative;z-index:2;color:#ff7eb0;font-size:9px;letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+  .pv-duo .lbl{position:relative;z-index:2;color:#fff;font-weight:900;font-size:18px;letter-spacing:-.02em;line-height:1.05}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Design Prompt Library</div>
+  <h1>디자인 프롬프트 라이브러리</h1>
+  <p class="sub">AI 이미지·UI 생성 도구에 바로 넣을 수 있는 40가지 디자인 스타일 프롬프트 모음. UI·대시보드부터 일러스트·인쇄·문서 스타일까지. 각 카드의 미리보기는 실제 CSS로 구현되어 그 스타일의 느낌을 그대로 보여줍니다.</p>
+  <div class="meta">영어 프롬프트 + 한글 해석 · 둘 다 클릭 한 번으로 복사 · 카드마다 "실제 사례 보기" 링크</div>
+</header>
+
+<div class="controls">
+  <div class="controls-inner">
+    <label class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="text" placeholder="스타일·용도·키워드 검색 (예: 대시보드, 보고서, neon)">
+    </label>
+    <div class="chips" id="chips"></div>
+    <span class="count" id="count"></span>
+  </div>
+</div>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  복사 버튼을 누르면 해당 프롬프트(영문 또는 한글)가 클립보드에 들어갑니다. 미리보기는 각 스타일을 설명하기 위한 CSS 구현 예시이며, 실제 결과물은 사용하는 AI 도구에 따라 달라질 수 있습니다.<br>
+  출처 참고: Apple HIG / Material Design 3 / shadcn/ui / Nielsen Norman Group / IBM Carbon Design System.
+</footer>
+
+<script>
+const DONUT = `<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" fill="none" stroke="#22304d" stroke-width="5"/><circle cx="18" cy="18" r="14" fill="none" stroke="#7c8cff" stroke-width="5" stroke-linecap="round" stroke-dasharray="64 88" transform="rotate(-90 18 18)"/></svg>`;
+const AREA = `<svg width="100%" height="44" viewBox="0 0 200 44" preserveAspectRatio="none"><defs><linearGradient id="dvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ce6c4" stop-opacity=".45"/><stop offset="1" stop-color="#5ce6c4" stop-opacity="0"/></linearGradient></defs><path d="M0,32 L28,24 L56,28 L84,15 L112,21 L140,7 L168,13 L200,6 L200,44 L0,44 Z" fill="url(#dvg)"/><path d="M0,32 L28,24 L56,28 L84,15 L112,21 L140,7 L168,13 L200,6" fill="none" stroke="#5ce6c4" stroke-width="2"/></svg>`;
+
+const STYLES = [
+  { name:"Liquid Glass UI", cat:"미래형", use:"고급 앱 · 미래형 대시보드",
+    pv:`<div class="pv-mock pv-liquid"><div class="lq-nav"><span></span><span></span><span></span></div><div class="lq-panel"><b>Liquid Glass</b><div class="lq-row"><div class="lq-btn">Play</div><div class="pill"></div></div></div></div>`,
+    prompt:"Apple Liquid Glass inspired UI, translucent layered panels, subtle refraction, depth, soft highlights, premium futuristic interface",
+    kp:"애플 Liquid Glass에서 영감받은 UI, 반투명하게 겹쳐진 패널, 은은한 굴절감, 깊이감, 부드러운 하이라이트, 고급스럽고 미래적인 인터페이스",
+    ko:"2025년 Apple이 소개한 <b>Liquid Glass</b> 방향. 유리 같은 투명감·깊이·동적 표현성을 강조해 고급 앱과 미래형 대시보드에 잘 맞습니다." },
+
+  { name:"Glassmorphism 2.0", cat:"미래형", use:"랜딩페이지 · AI 도구 소개",
+    pv:`<div class="pv-mock pv-glass"><div class="card2"><b>AI Toolkit</b><div class="ln"></div><div class="ln s"></div></div><div class="card2"><b>Get started</b><div class="ln s"></div></div></div>`,
+    prompt:"modern glassmorphism 2.0, frosted glass cards, blurred gradient background, layered depth, soft glow, readable contrast",
+    kp:"모던 글래스모피즘 2.0, 서리 낀 유리 카드, 흐릿한 그라데이션 배경, 층층이 쌓인 깊이감, 부드러운 발광, 읽기 좋은 대비",
+    ko:"반투명 유리 카드와 그라데이션 배경을 쓰되 예전보다 <b>가독성과 계층 구조</b>를 더 중시합니다. 랜딩페이지, AI 도구 소개 화면에 잘 맞습니다." },
+
+  { name:"Bento SaaS Dashboard", cat:"대시보드", use:"연수 자료 · AI 도구 비교 · 활동 안내",
+    pv:`<div class="pv-mock pv-bento"><div class="big">Revenue<small>+24%</small></div><div>Users<small>1.2k</small></div><div class="acc">Active<small>340</small></div><div>Tasks<small>17</small></div><div>Tickets<small>5</small></div></div>`,
+    prompt:"bento box grid layout, modular dashboard cards, asymmetric but balanced grid, clear hierarchy, product showcase style",
+    kp:"벤토 박스(도시락) 그리드 레이아웃, 모듈형 대시보드 카드, 비대칭이지만 균형 잡힌 격자, 명확한 위계, 제품 쇼케이스 스타일",
+    ko:"정보를 작은 카드 단위로 나눠 보여주는 최신 대시보드형 스타일. <b>연수 자료, 수업 꾸러미, AI 도구 비교표, 학생 활동 안내</b>에 특히 유용합니다." },
+
+  { name:"Shadcn/ui Minimal Dashboard", cat:"대시보드", use:"실제 웹앱 · 개발자 친화 UI",
+    pv:`<div class="pv-mock pv-shadcn"><div class="row"><div class="c"><b>Total</b><div class="num">8,420</div></div><div class="c"><b>Growth</b><div class="num">+12%</div></div></div><div class="row"><div class="btn">Continue</div><div class="ghost">Cancel</div></div></div>`,
+    prompt:"shadcn/ui inspired interface, Tailwind aesthetic, clean cards, subtle borders, rounded corners, neutral palette, excellent dark mode",
+    kp:"shadcn/ui 스타일 인터페이스, Tailwind 감성, 깔끔한 카드, 은은한 테두리, 둥근 모서리, 중성적인 색감, 뛰어난 다크모드",
+    ko:"실제 웹앱을 만들 때 가장 안정적입니다. 정갈한 카드, 얇은 테두리, <b>다크모드</b>, 개발자스러운 세련미가 강점. 커스터마이즈 가능한 컴포넌트 기반 디자인 시스템을 지향합니다." },
+
+  { name:"Material 3 Expressive", cat:"모바일", use:"구글 계열 모바일 앱",
+    pv:`<div class="pv-mock pv-m3"><div><span class="chipm">전체</span><span class="chipm">즐겨찾기</span></div><div class="cardm"><b>오늘의 활동</b><div class="lnm"></div></div><div class="fab">＋ 추가</div></div>`,
+    prompt:"Material 3 Expressive design, dynamic color system, rounded components, clear elevation, mobile-first accessible UI",
+    kp:"머티리얼 3 익스프레시브 디자인, 동적 색상 시스템, 둥근 컴포넌트, 명확한 입체감(elevation), 모바일 우선의 접근성 높은 UI",
+    ko:"구글 계열 모바일 앱 느낌. 버튼·카드·탭·하단 내비게이션이 명확해 AI가 구현할 때 <b>실패 확률이 낮습니다</b>. 동적 색상과 접근성 있는 색상 체계를 강조합니다." },
+
+  { name:"Clean Modern Minimalist", cat:"문서·보고서", use:"교육청 자료 · 연수 PPT · 보고서 표지",
+    pv:`<div class="pv-mock pv-min"><div class="dot"></div><h4>Less, but better.</h4><div class="ln"></div><div class="ln s"></div></div>`,
+    prompt:"clean modern minimalist design, generous whitespace, strong typography, restrained colors, editorial layout, premium feel",
+    kp:"깔끔한 모던 미니멀 디자인, 넉넉한 여백, 강한 타이포그래피, 절제된 색상, 에디토리얼 레이아웃, 고급스러운 느낌",
+    ko:"가장 무난하고 고급스럽습니다. <b>교육청 자료, 연수 PPT, 보고서 표지, 학부모 안내장</b>처럼 신뢰감이 중요한 자료에 좋습니다. 위계는 색·크기·그룹화로 만들면 사용성이 좋아집니다." },
+
+  { name:"Editorial Magazine Layout", cat:"문서·보고서", use:"보고서 · 카드뉴스 · 자료집 표지",
+    pv:`<div class="pv-mock pv-edit"><div class="k">Feature</div><h4>The Future of<br>Learning</h4><div class="cols"><div><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div><div><div class="ln"></div><div class="ln s"></div></div></div></div>`,
+    prompt:"premium editorial magazine layout, large headline typography, elegant grid, strong image-text contrast, refined spacing",
+    kp:"고급 잡지 에디토리얼 레이아웃, 큰 헤드라인 타이포그래피, 우아한 그리드, 강한 이미지-텍스트 대비, 정제된 여백",
+    ko:"보고서, 카드뉴스, 교육과정 자료집 표지에 좋습니다. <b>'디자인 잘한 공공기관 보고서'</b> 느낌을 낼 때 유용합니다." },
+
+  { name:"Swiss Grid System", cat:"문서·보고서", use:"포스터 · 발표자료 · 정책자료",
+    pv:`<div class="pv-mock pv-swiss"><div class="red"></div><div class="t">Grid System</div><div class="b">STRUCTURE · ORDER · CLARITY</div><div class="blk">2026</div></div>`,
+    prompt:"Swiss graphic design, strict grid system, clean typography, strong alignment, minimal color, poster-like composition",
+    kp:"스위스 그래픽 디자인, 엄격한 그리드 시스템, 깔끔한 타이포그래피, 강한 정렬, 최소한의 색상, 포스터 같은 구성",
+    ko:"정렬감이 강하고 전문적입니다. <b>포스터, 발표자료, 정책자료, 연수 슬라이드</b>에 잘 맞습니다. 격자를 디자인의 구조적 기반으로 삼습니다." },
+
+  { name:"Neo-Brutalism", cat:"참여형", use:"참여형 활동 · 퀴즈 · 캠페인 포스터",
+    pv:`<div class="pv-mock pv-neo"><div class="box pink"><b>QUIZ TIME!</b></div><div class="box"><b>정답을 골라봐</b><br><small>A · B · C · D</small></div><div class="box blue"><b>START →</b></div></div>`,
+    prompt:"neo-brutalist UI, bold primary colors, thick black borders, hard shadows, playful asymmetry, intentionally raw layout",
+    kp:"네오 브루탈리즘 UI, 강렬한 원색, 두꺼운 검정 테두리, 또렷한 그림자, 장난스러운 비대칭, 의도적으로 날것의 레이아웃",
+    ko:"강렬하고 눈에 띕니다. <b>초등 참여형 활동, 퀴즈, 패들렛 아케이드, 캠페인 포스터</b>에 좋지만 공식 보고서에는 과할 수 있습니다." },
+
+  { name:"Soft Neo-Brutalism", cat:"참여형", use:"교육용 친근한 활동",
+    pv:`<div class="pv-mock pv-softneo"><div class="box mint"><b>오늘의 미션</b><br><small>친구와 인사 나누기</small></div><div class="box lav"><b>스티커 받기</b></div><div class="box"><b>완료 ✓</b></div></div>`,
+    prompt:"soft neo-brutalism, bold outlines, playful blocks, pastel background, friendly educational tone, less aggressive contrast",
+    kp:"소프트 네오 브루탈리즘, 굵은 외곽선, 장난스러운 블록, 파스텔 배경, 친근한 교육용 톤, 덜 공격적인 대비",
+    ko:"네오브루탈리즘을 교육용으로 부드럽게 바꾼 버전. <b>귀엽지만 너무 유치하지 않게</b> 만들 때 좋습니다." },
+
+  { name:"Claymorphism Education UI", cat:"어린이", use:"초등 SEL · 감정카드 · 학습 앱",
+    pv:`<div class="pv-mock pv-clay"><div class="blob"></div><div class="col"><div class="cardc">감정 카드<div class="lnc"></div><div class="lnc s"></div></div></div><div class="blob b"></div></div>`,
+    prompt:"claymorphism style, soft 3D rounded cards, pastel colors, friendly icons, playful but clean educational interface",
+    kp:"클레이모피즘 스타일, 부드러운 3D 둥근 카드, 파스텔 색상, 친근한 아이콘, 장난스럽지만 깔끔한 교육용 인터페이스",
+    ko:"찰흙 같은 둥근 3D 카드 느낌. <b>초등학생용 SEL, 감정카드, 그림책 수업, 학습 앱 화면</b>에 잘 어울립니다." },
+
+  { name:"AI Command Center", cat:"미래형", use:"AI 연수 · 학습분석 대시보드",
+    pv:`<div class="pv-mock pv-ai"><div class="row"><div class="panel" style="flex:1"><small>Accuracy</small><div class="num">94%</div></div><div class="panel" style="flex:1"><small>Active</small><div class="num">128</div></div></div><div class="panel"><small>Throughput</small><div class="bars"><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:60%"></i><i style="height:80%"></i></div></div></div>`,
+    prompt:"AI command center dashboard, dark interface, glowing data panels, structured cards, futuristic but professional, not cyberpunk cluttered",
+    kp:"AI 커맨드 센터 대시보드, 어두운 인터페이스, 빛나는 데이터 패널, 구조화된 카드, 미래적이지만 전문적인, 사이버펑크처럼 산만하지 않은",
+    ko:"AI 연수, 데이터 대시보드, 학습분석 화면에 좋습니다. <b>사이버펑크보다 덜 과하고 더 전문적인</b> 미래형 느낌입니다." },
+
+  { name:"Cyberpunk / Synthwave", cat:"미래형", use:"몰입형 제목 중심 자료",
+    pv:`<div class="pv-mock pv-cyber"><h4>NEON CITY</h4><div class="ln"></div><div class="ln s"></div><div class="btnc">ENTER ▸</div></div>`,
+    prompt:"cyberpunk synthwave interface, dark background, neon pink and blue accents, glowing lines, retro-futuristic atmosphere",
+    kp:"사이버펑크 신스웨이브 인터페이스, 어두운 배경, 네온 핑크와 블루 강조색, 빛나는 라인, 레트로 미래적 분위기",
+    ko:"몰입감과 화려함이 필요할 때 좋습니다. 단, 텍스트 많은 교육자료엔 가독성이 떨어질 수 있어 <b>제목 중심 자료에만</b> 추천합니다." },
+
+  { name:"Calm Pastel Wellness UI", cat:"감정·웰니스", use:"SEL · 상담 · 마음챙김 · 학급 루틴",
+    pv:`<div class="pv-mock pv-calm"><div class="cardp"><span class="ic"></span>오늘 기분은?</div><div class="cardp"><span class="ic b"></span>호흡 명상 5분</div><div class="cardp"><span class="ic g"></span>감사 한 가지</div></div>`,
+    prompt:"calm pastel wellness design, soft gradients, rounded cards, gentle icons, warm emotional tone, accessible readability",
+    kp:"차분한 파스텔 웰니스 디자인, 부드러운 그라데이션, 둥근 카드, 은은한 아이콘, 따뜻한 감성 톤, 읽기 편한 접근성",
+    ko:"<b>감정교육, SEL, 상담, 마음챙김, 학급 루틴</b> 자료에 좋습니다. 따뜻하고 안정적인 느낌을 줍니다." },
+
+  { name:"Luxury Gradient Mesh", cat:"발표·표지", use:"포스터 · 발표 표지 · 제목 슬라이드",
+    pv:`<div class="pv-mock pv-lux"><div class="k">Keynote 2026</div><h4>Designing the<br><b>Next Era</b></h4><div class="ln"></div></div>`,
+    prompt:"luxury gradient mesh background, elegant typography, soft abstract shapes, premium presentation design, minimal content blocks",
+    kp:"럭셔리 그라데이션 메시 배경, 우아한 타이포그래피, 부드러운 추상 형태, 고급스러운 프레젠테이션 디자인, 최소한의 콘텐츠 블록",
+    ko:"포스터, 발표 표지, 강의 제목 슬라이드에 좋습니다. 과하면 촌스러워질 수 있으니 <b>\"minimal content blocks\"</b>를 같이 넣는 게 중요합니다." },
+
+  { name:"Data Visualization Dashboard", cat:"대시보드", use:"평가 결과 · 성장 데이터 · 설문 시각화",
+    pv:`<div class="pv-mock pv-dataviz"><div class="dv-top"><div class="dv-metric c1"><small>정답률</small><b>87%</b></div><div class="dv-metric c2"><small>응답수</small><b>312</b></div><div class="dv-donut">${DONUT}</div></div><div class="dv-chart"><small>주간 추이</small>${AREA}</div></div>`,
+    prompt:"data visualization dashboard, clean charts, metric cards, clear labels, professional analytics UI, high contrast and readable numbers",
+    kp:"데이터 시각화 대시보드, 깔끔한 차트, 지표 카드, 명확한 라벨, 전문적인 분석 UI, 높은 대비와 읽기 쉬운 숫자",
+    ko:"<b>평가 결과, 학생 성장 데이터, 감정 체크인 대시보드, 연수 설문 결과</b> 시각화에 좋습니다." },
+
+  { name:"Apple-esque Cupertino Style", cat:"미래형", use:"앱 화면 · 고급 안내자료 · 포트폴리오",
+    pv:`<div class="pv-mock pv-apple"><div class="cardq"><b>나의 하루</b><div class="ln"></div></div><div class="row"><div class="sq"><div class="num">7</div><small>활동</small></div><div class="sq"><div class="num">92</div><small>점수</small></div></div></div>`,
+    prompt:"Apple-esque Cupertino style, soft squircle cards, refined spacing, subtle shadows, premium typography, calm neutral palette",
+    kp:"애플풍 쿠퍼티노 스타일, 부드러운 스퀘어클(둥근 사각) 카드, 정제된 여백, 은은한 그림자, 고급 타이포그래피, 차분한 중성 색감",
+    ko:"<b>앱 화면, 고급 안내자료, 교사 포트폴리오</b>용 디자인에 좋습니다. 깊이와 계층을 만드는 재료 효과를 디자인 요소로 활용합니다." },
+
+  { name:"Playful Learning App UI", cat:"어린이", use:"초등 웹앱 · 퀴즈 · 디지털 학습도구",
+    pv:`<div class="pv-mock pv-play"><div class="big"><span class="emoji">🚀</span> 오늘의 모험!</div><div class="row"><div class="b1">읽기</div><div class="b2">놀이</div><div class="b3">퀴즈</div></div></div>`,
+    prompt:"playful learning app UI, friendly rounded components, cheerful colors, simple icons, child-friendly but not childish",
+    kp:"장난스러운 학습 앱 UI, 친근한 둥근 컴포넌트, 발랄한 색상, 단순한 아이콘, 아이 친화적이지만 유치하지 않은",
+    ko:"<b>초등학생용 웹앱, 퀴즈, 활동 안내, 디지털 학습 도구</b>에 가장 실용적입니다." },
+
+  { name:"Professional Public Institution Style", cat:"문서·보고서", use:"교육청 보고서 · 학교 안내 · 공문형",
+    pv:`<div class="pv-mock pv-gov"><div class="top"><span class="seal"></span>○○교육청 안내</div><div class="body"><div class="h">1. 추진 배경</div><div class="ln"></div><div class="ln s"></div><div class="tbl"><div class="hd">구분</div><div class="hd">대상</div><div class="hd">일정</div></div></div></div>`,
+    prompt:"professional public institution design, clean Korean report layout, trustworthy colors, clear section hierarchy, accessible typography",
+    kp:"전문적인 공공기관 디자인, 깔끔한 한국형 보고서 레이아웃, 신뢰감 있는 색상, 명확한 섹션 위계, 접근성 있는 타이포그래피",
+    ko:"<b>교육청 보고서, 학교 안내자료, 정책 제안서, 연수 공문형 자료</b>에 좋습니다." },
+
+  { name:"Spatial UI / VisionOS Inspired", cat:"미래형", use:"VR · 미래교실 · AI 교육자료 표지",
+    pv:`<div class="pv-mock pv-spatial"><div class="float"><b>Welcome back</b><div class="ln"></div></div><div class="float a"><b>Spatial panel</b><div class="ln s"></div></div></div>`,
+    prompt:"spatial UI inspired design, floating panels, depth layers, soft shadows, translucent surfaces, immersive interface",
+    kp:"공간형(스페이셜) UI 디자인, 떠 있는 패널, 깊이 레이어, 부드러운 그림자, 반투명 표면, 몰입감 있는 인터페이스",
+    ko:"<b>VR, 메타퀘스트, 미래교실, AI 교육자료</b>에 적합합니다. 인쇄물보다는 웹·앱·발표 표지에 더 어울립니다." },
+
+  { name:"Hand-drawn Doodle / Sketch", cat:"일러스트", use:"학습지 · 인포그래픽 · 칠판자료",
+    pv:`<div class="pv-mock pv-doodle"><div class="dbox">오늘의 학습 목표 ✏️</div><div class="arrow">↳ 이렇게 적어요!</div><div class="dbox b">참 잘했어요 ⭐</div></div>`,
+    prompt:"hand-drawn doodle illustration style, marker sketch lines, playful organic imperfections, handwritten labels, white paper background, friendly and approachable",
+    kp:"손으로 그린 두들(낙서) 일러스트 스타일, 마커 스케치 라인, 장난스럽고 자연스러운 불완전함, 손글씨 라벨, 흰 종이 배경, 친근하고 편안한 느낌",
+    ko:"손그림·마커 스케치 느낌. <b>학습지, 칠판 판서형 자료, 인포그래픽, 활동 안내</b>에 친근하게 잘 맞습니다." },
+
+  { name:"Isometric Illustration", cat:"일러스트", use:"개념·과정 설명 · 인포그래픽",
+    pv:`<div class="pv-mock pv-iso"><div class="scene"><div class="tile t1"></div><div class="tile t2"></div><div class="tile t3"></div></div></div>`,
+    prompt:"isometric illustration, clean 3D geometric perspective, uniform 30-degree angles, structured depth, bright flat colors, modern infographic look",
+    kp:"아이소메트릭 일러스트, 깔끔한 3D 기하학적 시점, 균일한 30도 각도, 구조적인 깊이감, 밝은 플랫 색상, 모던한 인포그래픽 느낌",
+    ko:"입체 도형 시점으로 구조를 보여줍니다. <b>개념·과정·시스템 설명, 단계별 안내, 인포그래픽</b>에 강합니다." },
+
+  { name:"Webtoon / Comic Style", cat:"일러스트", use:"카드뉴스 · 스토리텔링 · 생활지도",
+    pv:`<div class="pv-mock pv-comic"><div class="p1">두근…</div><div class="p2">쾅!</div><div class="p3">다음 편에<br>계속</div></div>`,
+    prompt:"comic book / webtoon style, bold panel borders, halftone dots, dynamic speech bubbles, expressive action text, vivid flat colors",
+    kp:"만화책/웹툰 스타일, 굵은 칸 테두리, 하프톤 점 패턴, 역동적인 말풍선, 표현력 있는 효과음 텍스트, 선명한 플랫 색상",
+    ko:"칸·말풍선·효과음으로 이야기를 전합니다. <b>카드뉴스, 생활지도 스토리, 사건 설명</b>에 효과적이고 한국 학생에게 특히 친숙합니다." },
+
+  { name:"Flat Illustration (Corporate Memphis)", cat:"일러스트", use:"안내자료 · 설명 슬라이드 · 배너",
+    pv:`<div class="pv-mock pv-flat"><div class="fig f1"><div class="head"></div><div class="body"></div><span class="arm"></span></div><div class="fig f2"><div class="head"></div><div class="body"></div><span class="arm"></span></div></div>`,
+    prompt:"flat vector illustration, corporate memphis style, simple geometric characters, oversized limbs, friendly brand colors, clean minimal scene",
+    kp:"플랫 벡터 일러스트, 코퍼레이트 멤피스 스타일, 단순한 기하학적 캐릭터, 과장되게 큰 팔다리, 친근한 브랜드 색상, 깔끔하고 미니멀한 장면",
+    ko:"단순한 인물 일러스트로 친근하게 설명합니다. <b>안내자료, 설명 슬라이드, 배너, 가정통신문 삽화</b>에 두루 쓰기 좋습니다." },
+
+  { name:"Risograph Print", cat:"인쇄·레트로", use:"포스터 · 학급 게시물 · 표지",
+    pv:`<div class="pv-mock pv-riso"><span class="shape s1"></span><span class="shape s2"></span><span class="grain"></span><span class="lbl">RISO PRINT</span></div>`,
+    prompt:"risograph print style, 2-3 spot colors, overprint and slight misregistration, grainy paper texture, bold retro shapes, tactile handmade feel",
+    kp:"리소그래프 인쇄 스타일, 2~3가지 별색, 겹침 인쇄와 살짝 어긋난 정합, 거친 종이 질감, 굵은 레트로 도형, 손맛 나는 아날로그 느낌",
+    ko:"별색 겹침·거친 질감의 인쇄 감성. <b>포스터, 학급 게시물, 자료집 표지</b>에 감각적인 아날로그 느낌을 줍니다." },
+
+  { name:"Kawaii Cute UI", cat:"어린이", use:"저학년 · 캐릭터 · 보상 스티커",
+    pv:`<div class="pv-mock pv-kawaii"><div class="face"><span class="blush l"></span><span class="blush r"></span><span class="eye l"></span><span class="eye r"></span><span class="mouth"></span></div><div class="lbl">참 잘했어요!</div></div>`,
+    prompt:"kawaii cute UI, adorable rounded characters, soft pastel palette, blush cheeks, simple happy faces, hearts and stars, wholesome childlike charm",
+    kp:"카와이(귀여운) UI, 사랑스러운 둥근 캐릭터, 부드러운 파스텔 색감, 볼터치, 단순하고 행복한 표정, 하트와 별, 순수하고 아이다운 매력",
+    ko:"아주 귀여운 캐릭터 감성. <b>저학년 자료, 보상 스티커, 캐릭터 안내, 알림장</b>에 잘 어울립니다." },
+
+  { name:"Scrapbook / Sticker Collage", cat:"일러스트", use:"학급 게시물 · 활동지 · 추억앨범",
+    pv:`<div class="pv-mock pv-scrap"><div class="pho p1"><div class="img"></div>2026.03</div><div class="pho p2"><div class="img"></div>소풍</div><span class="tape"></span><span class="sticker">🌟</span></div>`,
+    prompt:"scrapbook collage style, taped photo cards, torn paper edges, stickers and washi tape, layered handmade arrangement, warm crafty mood",
+    kp:"스크랩북 콜라주 스타일, 테이프로 붙인 사진 카드, 찢긴 종이 가장자리, 스티커와 마스킹 테이프, 겹겹이 손으로 꾸민 배치, 따뜻한 수공예 분위기",
+    ko:"오려 붙인 듯한 콜라주 감성. <b>학급 게시물, 활동지, 추억 앨범, 모둠 결과물</b>에 정겹게 어울립니다." },
+
+  { name:"3D Clay Render (Spline)", cat:"일러스트", use:"표지 · 아이콘 · 발표 자료",
+    pv:`<div class="pv-mock pv-3d"><div class="ball"></div><div class="cube"></div></div>`,
+    prompt:"soft 3D clay render, glossy rounded objects, pastel gradients, soft studio lighting, smooth shadows, playful spline-style 3D scene",
+    kp:"부드러운 3D 클레이 렌더, 광택 있는 둥근 오브젝트, 파스텔 그라데이션, 부드러운 스튜디오 조명, 매끈한 그림자, 장난스러운 스플라인풍 3D 장면",
+    ko:"말랑한 3D 렌더 오브젝트. <b>표지, 아이콘, 발표 자료의 포인트 그래픽</b>으로 세련되게 쓰입니다." },
+
+  { name:"Watercolor / Organic", cat:"일러스트", use:"감성 자료 · 자연 주제 · 표지",
+    pv:`<div class="pv-mock pv-water"><span class="wash w1"></span><span class="wash w2"></span><span class="wash w3"></span><span class="lbl">Watercolor</span></div>`,
+    prompt:"watercolor illustration style, soft bleeding color washes, organic textures, gentle paper grain, delicate ink lines, calm artistic mood",
+    kp:"수채화 일러스트 스타일, 부드럽게 번지는 색 워시, 자연스러운 질감, 은은한 종이결, 섬세한 잉크 라인, 차분하고 예술적인 분위기",
+    ko:"번지는 물감의 부드러운 감성. <b>감성 자료, 자연·계절 주제, 시화, 표지</b>에 따뜻하게 어울립니다." },
+
+  { name:"Infographic / Data Storytelling", cat:"문서·보고서", use:"핸드아웃 · 통계 안내 · 카드뉴스",
+    pv:`<div class="pv-mock pv-info"><div class="row"><div class="big">87%</div><div class="pie"></div><div><small>참여율</small><br><small>312명</small></div></div><div class="step"><span class="dot">1</span>준비 <span class="dot">2</span>실행 <span class="dot">3</span>정리</div></div>`,
+    prompt:"infographic data storytelling, big bold numbers, simple icons, step-by-step flow, pie and bar snippets, clear labels, colorful but organized",
+    kp:"인포그래픽 데이터 스토리텔링, 크고 굵은 숫자, 단순한 아이콘, 단계별 흐름, 파이·막대 조각, 명확한 라벨, 컬러풀하지만 정돈된",
+    ko:"숫자·아이콘·단계로 한눈에 전달. 대시보드와 달리 <b>인쇄 핸드아웃, 통계 안내, 카드뉴스</b>에 맞춘 포스터형입니다." },
+
+  { name:"Neumorphism (Soft UI)", cat:"미래형", use:"앱 UI · 컨트롤 화면",
+    pv:`<div class="pv-mock pv-neu"><div class="row"><span class="circle"></span><div class="btn">눌러보기</div></div><div class="field"></div></div>`,
+    prompt:"neumorphism soft UI, monochrome extruded surfaces, dual soft shadows, subtle inner and outer light, minimal tactile controls",
+    kp:"뉴모피즘 소프트 UI, 단색의 돌출된 표면, 이중의 부드러운 그림자, 은은한 안팎 빛, 미니멀하고 촉각적인 컨트롤",
+    ko:"같은 색 배경에서 눌린·튀어나온 듯한 부드러운 입체 UI. <b>앱 UI, 컨트롤·설정 화면</b>의 절제된 미감에 좋습니다. (대비가 약해 가독성 주의)" },
+
+  { name:"Memphis Design", cat:"인쇄·레트로", use:"참여형 포스터 · 행사 배너",
+    pv:`<div class="pv-mock pv-memphis"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><i class="c5"></i><span class="lbl">MEMPHIS</span></div>`,
+    prompt:"Memphis design style, 1980s bold geometric shapes, squiggles, zigzags and dots, primary colors, playful chaotic composition",
+    kp:"멤피스 디자인 스타일, 1980년대풍 굵은 기하학 도형, 구불구불한 선과 지그재그·점, 원색, 장난스럽고 분방한 구성",
+    ko:"80년대풍 발랄한 도형 폭죽. <b>참여형 포스터, 행사 배너, 캠페인</b>에 활기를 줍니다." },
+
+  { name:"Y2K / Frutiger Aero", cat:"인쇄·레트로", use:"이벤트 표지 · 학생 흥미 자료",
+    pv:`<div class="pv-mock pv-y2k"><span class="bubble b1"></span><span class="bubble b2"></span><span class="bubble b3"></span><div class="glass">Aero ✨</div></div>`,
+    prompt:"Y2K Frutiger Aero aesthetic, glossy aqua surfaces, water bubbles and lens flares, sky-blue gradients, shiny chrome, optimistic retro-tech mood",
+    kp:"Y2K 프루티거 에어로 감성, 광택 나는 아쿠아 표면, 물방울과 렌즈 플레어, 하늘색 그라데이션, 반짝이는 크롬, 낙천적인 레트로테크 분위기",
+    ko:"2000년대 초의 반짝이는 물·유리 감성. <b>이벤트 표지, 학생 흥미 유발 자료</b>에 복고 트렌드로 통합니다." },
+
+  { name:"Dopamine Maximalism", cat:"참여형", use:"캠페인 · 강조 배너 · 이벤트",
+    pv:`<div class="pv-mock pv-dopa"><span class="em e1">🤩</span><span class="em e2">🎉</span><div class="lbl">GO!!!</div></div>`,
+    prompt:"dopamine maximalism, hyper-saturated clashing colors, oversized bold type, stickers and emojis, high-energy chaotic layout",
+    kp:"도파민 맥시멀리즘, 과도하게 채도 높은 충돌 색상, 거대하고 굵은 타이포, 스티커와 이모지, 에너지 넘치는 분방한 레이아웃",
+    ko:"강렬한 색·큰 글씨로 시선 강탈. <b>캠페인, 강조 배너, 이벤트 홍보</b>에 좋지만 정보량 많은 자료엔 비추천." },
+
+  { name:"Dark-First OLED Minimal", cat:"대시보드", use:"앱 · 야간용 화면 · 개발자 도구",
+    pv:`<div class="pv-mock pv-oled"><div class="h">Good evening<span class="acc">.</span></div><div class="cardo"><div class="ln"></div><div class="ln s"></div></div><div class="btn">시작하기</div></div>`,
+    prompt:"dark-first OLED minimal UI, true black background, single neon accent color, crisp white type, subtle bordered cards, energy-efficient elegant",
+    kp:"다크 퍼스트 OLED 미니멀 UI, 완전한 검정 배경, 단 하나의 네온 강조색, 또렷한 흰 글씨, 은은한 테두리 카드, 절전형의 우아함",
+    ko:"순수 검정 기반의 절제된 다크 UI. <b>앱, 야간용 화면, 개발자·기술 도구</b>에 세련되게 맞습니다." },
+
+  { name:"Aurora Holographic Gradient", cat:"발표·표지", use:"발표 표지 · 배경 · 브랜딩",
+    pv:`<div class="pv-mock pv-aurora"><span class="a a1"></span><span class="a a2"></span><span class="a a3"></span><span class="lbl">Aurora</span></div>`,
+    prompt:"aurora holographic gradient, flowing iridescent waves of green purple and blue, soft blurred light, dreamy futuristic atmosphere",
+    kp:"오로라 홀로그래픽 그라데이션, 초록·보라·파랑이 흐르는 영롱한 물결, 부드럽게 흐릿한 빛, 몽환적이고 미래적인 분위기",
+    ko:"영롱하게 흐르는 오로라빛 배경. <b>발표 표지, 섹션 배경, 브랜딩</b>에 고급스러운 분위기를 더합니다." },
+
+  { name:"Big Type Poster", cat:"발표·표지", use:"제목 슬라이드 · 포스터 · 표지",
+    pv:`<div class="pv-mock pv-bigtype"><div class="t">BIG<br><span>TYPE</span></div></div>`,
+    prompt:"big typography poster, oversized headline filling the frame, tight letter spacing, single accent color, minimal bold statement layout",
+    kp:"빅타이포 포스터, 화면을 가득 채우는 초대형 헤드라인, 좁은 자간, 단 하나의 강조색, 미니멀하고 강렬한 선언형 레이아웃",
+    ko:"글자 자체가 주인공인 포스터. <b>제목 슬라이드, 포스터, 표지</b>에서 메시지를 강하게 박습니다." },
+
+  { name:"Notion-style Document UI", cat:"문서·정리", use:"교사 정리자료 · 수업 노트 · 위키",
+    pv:`<div class="pv-mock pv-notion"><div class="h"><span class="em">📘</span>수업 노트</div><div class="li"><span class="chk on"></span>도입 자료 준비</div><div class="li"><span class="chk"></span>활동지 인쇄</div><div class="call">💡 핵심 질문을 칠판에 적어두기</div></div>`,
+    prompt:"Notion-style document UI, clean minimal layout, emoji headers, toggle lists and checkboxes, soft callout blocks, calm neutral typography",
+    kp:"노션풍 문서 UI, 깔끔하고 미니멀한 레이아웃, 이모지 헤더, 토글 리스트와 체크박스, 부드러운 콜아웃 블록, 차분한 중성 타이포그래피",
+    ko:"정돈된 문서·위키 감성. <b>교사 정리자료, 수업 노트, 업무 매뉴얼, 학급 위키</b>에 깔끔하게 맞습니다." },
+
+  { name:"Blueprint / Technical Drawing", cat:"문서·정리", use:"과학·공학 설명 · 구조도",
+    pv:`<div class="pv-mock pv-blue"><div class="draw"></div></div>`,
+    prompt:"blueprint technical drawing style, deep blue background, white and cyan line work, grid paper, dimension lines and annotations, precise engineering look",
+    kp:"블루프린트 기술 도면 스타일, 짙은 파랑 배경, 흰색과 청록 라인 작업, 모눈 종이, 치수선과 주석, 정밀한 엔지니어링 느낌",
+    ko:"설계 도면 감성. <b>과학·공학 개념 설명, 구조도, 메커니즘 분해도</b>에 정밀하고 전문적으로 어울립니다." },
+
+  { name:"Duotone", cat:"발표·표지", use:"표지 · 포스터 · 강조 이미지",
+    pv:`<div class="pv-mock pv-duo"><span class="img"></span><small>Duotone</small><div class="lbl">Two Tones,<br>One Mood</div></div>`,
+    prompt:"duotone design, two-color mapped imagery, strong color contrast, bold overlay typography, modern editorial poster mood",
+    kp:"듀오톤 디자인, 두 가지 색으로 매핑한 이미지, 강한 색 대비, 굵은 오버레이 타이포그래피, 모던한 에디토리얼 포스터 분위기",
+    ko:"두 가지 색으로 통일한 강렬한 이미지. <b>표지, 포스터, 강조 이미지</b>에 모던하고 임팩트 있게 쓰입니다." },
+];
+
+// 실제 사례 레퍼런스 (STYLES 순서와 동일) — 공식 소스 우선, 없으면 Dribbble 갤러리 검색
+const REFS = [
+  {t:"Apple WWDC25", u:"https://developer.apple.com/videos/play/wwdc2025/219/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/glassmorphism"},
+  {t:"Bento Grids", u:"https://bentogrids.com/"},
+  {t:"shadcn 공식", u:"https://ui.shadcn.com/examples/dashboard"},
+  {t:"Material 3", u:"https://m3.material.io/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/minimalist-website"},
+  {t:"Dribbble", u:"https://dribbble.com/search/editorial-layout"},
+  {t:"Dribbble", u:"https://dribbble.com/search/swiss-design"},
+  {t:"neobrutalism.dev", u:"https://www.neobrutalism.dev/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/soft-brutalism"},
+  {t:"Hype4", u:"https://hype4.academy/tools/claymorphism-generator"},
+  {t:"Dribbble", u:"https://dribbble.com/search/ai-dashboard"},
+  {t:"Dribbble", u:"https://dribbble.com/search/cyberpunk-ui"},
+  {t:"Dribbble", u:"https://dribbble.com/search/wellness-app"},
+  {t:"Dribbble", u:"https://dribbble.com/search/gradient-mesh"},
+  {t:"Dribbble", u:"https://dribbble.com/search/dashboard-analytics"},
+  {t:"Apple HIG", u:"https://developer.apple.com/design/human-interface-guidelines/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/kids-learning-app"},
+  {t:"KRDS 정부", u:"https://www.krds.go.kr/"},
+  {t:"Apple visionOS", u:"https://developer.apple.com/design/human-interface-guidelines/designing-for-visionos"},
+  {t:"Dribbble", u:"https://dribbble.com/search/hand-drawn-illustration"},
+  {t:"Dribbble", u:"https://dribbble.com/search/isometric-illustration"},
+  {t:"Dribbble", u:"https://dribbble.com/search/comic-style"},
+  {t:"Dribbble", u:"https://dribbble.com/search/flat-illustration"},
+  {t:"Dribbble", u:"https://dribbble.com/search/risograph"},
+  {t:"Dribbble", u:"https://dribbble.com/search/kawaii"},
+  {t:"Dribbble", u:"https://dribbble.com/search/scrapbook-collage"},
+  {t:"Spline 공식", u:"https://spline.design/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/watercolor"},
+  {t:"Dribbble", u:"https://dribbble.com/search/infographic"},
+  {t:"Neumorphism.io", u:"https://neumorphism.io/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/memphis-design"},
+  {t:"Dribbble", u:"https://dribbble.com/search/y2k"},
+  {t:"Dribbble", u:"https://dribbble.com/search/maximalism"},
+  {t:"Dribbble", u:"https://dribbble.com/search/dark-mode-ui"},
+  {t:"Dribbble", u:"https://dribbble.com/search/aurora-gradient"},
+  {t:"Dribbble", u:"https://dribbble.com/search/typographic-poster"},
+  {t:"Notion 공식", u:"https://www.notion.so/"},
+  {t:"Dribbble", u:"https://dribbble.com/search/blueprint"},
+  {t:"Dribbble", u:"https://dribbble.com/search/duotone"},
+];
+
+const CATS = ["전체","대시보드","미래형","일러스트","인쇄·레트로","문서·보고서","문서·정리","참여형","어린이","감정·웰니스","발표·표지","모바일"];
+let activeCat = "전체";
+let query = "";
+
+const grid = document.getElementById("grid");
+const chipsEl = document.getElementById("chips");
+const countEl = document.getElementById("count");
+
+CATS.forEach(c=>{
+  const b=document.createElement("button");
+  b.className="chip"+(c===activeCat?" active":"");
+  b.textContent=c;
+  b.onclick=()=>{activeCat=c;[...chipsEl.children].forEach(x=>x.classList.remove("active"));b.classList.add("active");render();};
+  chipsEl.appendChild(b);
+});
+
+const copyIcon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`;
+const checkIcon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>`;
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+function attachCopy(btn,text,markEl){
+  btn.onclick=()=>{
+    const done=()=>{btn.classList.add("done");btn.innerHTML=checkIcon;setTimeout(()=>{btn.classList.remove("done");btn.innerHTML=copyIcon;},1300);};
+    navigator.clipboard.writeText(text).then(done).catch(()=>{
+      const r=document.createRange();r.selectNodeContents(markEl);
+      const sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+      try{document.execCommand("copy");done();}catch(e){}
+      sel.removeAllRanges();
+    });
+  };
+}
+
+function buildCards(){
+  grid.innerHTML="";
+  STYLES.forEach((s,i)=>{
+    const card=document.createElement("article");
+    card.className="card";
+    card.dataset.cat=s.cat;
+    card.dataset.idx=i;
+    card.innerHTML=`
+      <div class="preview">${s.pv}</div>
+      <div class="card-body">
+        <div class="card-head">
+          <h2 class="card-title">${s.name}</h2>
+          <span class="tag">${s.use}</span>
+        </div>
+        <p class="desc">${s.ko}</p>
+        <a class="ref-link" href="${REFS[i].u}" target="_blank" rel="noopener">실제 사례 보기 · ${REFS[i].t} ↗</a>
+        <div class="prompt-wrap">
+          <div class="prompt-label"><span>AI 프롬프트 (영문)</span></div>
+          <div class="prompt"><span class="ptext-en">${esc(s.prompt)}</span><button class="copy copy-en" title="영문 복사">${copyIcon}</button></div>
+          <div class="prompt-label"><span class="lab-ko">한글 해석</span></div>
+          <div class="prompt ko"><span class="ptext-ko">${esc(s.kp)}</span><button class="copy copy-ko" title="한글 복사">${copyIcon}</button></div>
+        </div>
+      </div>`;
+    attachCopy(card.querySelector(".copy-en"),s.prompt,card.querySelector(".ptext-en"));
+    attachCopy(card.querySelector(".copy-ko"),s.kp,card.querySelector(".ptext-ko"));
+    grid.appendChild(card);
+  });
+}
+
+function render(){
+  let n=0;
+  [...grid.children].forEach(card=>{
+    if(!card.dataset.idx)return;
+    const s=STYLES[card.dataset.idx];
+    const matchCat = activeCat==="전체" || s.cat===activeCat;
+    const hay=(s.name+" "+s.use+" "+s.ko+" "+s.prompt+" "+s.kp+" "+s.cat).toLowerCase();
+    const matchQ = !query || hay.includes(query);
+    const show = matchCat && matchQ;
+    card.classList.toggle("hidden",!show);
+    if(show)n++;
+  });
+  countEl.textContent=n+" / "+STYLES.length+" 스타일";
+  let empty=document.getElementById("empty");
+  if(n===0){ if(!empty){empty=document.createElement("div");empty.id="empty";empty.className="empty";empty.textContent="검색 결과가 없습니다.";grid.appendChild(empty);} }
+  else if(empty){empty.remove();}
+}
+
+document.getElementById("q").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render();});
+
+buildCards();
+render();
+</script>
+</body>
+</html>
